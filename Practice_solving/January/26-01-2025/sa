@@ -1,0 +1,4 @@
+my_set = {23, 32, 3, 334, 12, 53}
+
+for index, value in enumerate(my_set, start=1):
+    print(f"The {index} element in the set is {value}")

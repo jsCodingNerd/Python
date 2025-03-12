@@ -1,3 +1,4 @@
+print("Q2. Write a program that takes a list of numbers as input and returns the multiplication of all the elements in the list.")
 def multiply_elements(lst):
     result = 1
     for num in lst:

@@ -1,0 +1,7 @@
+#Write a program to take a number and check whether its a palindrome or not.
+number = input("Enter a number : ")
+num_rev = number[::-1]
+if(number == num_rev) : 
+    print("This is a Palindrome.")
+else : 
+    print("THis is not a Palindrome")n

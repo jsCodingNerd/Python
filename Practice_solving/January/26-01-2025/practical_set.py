@@ -1,0 +1,16 @@
+set = {1,2,4,5,6,7,8,9}
+set.add('ram')
+set.add('saad')
+set.add('sham')
+set.remove('saad')
+set2 = {10,20,30,40,50,60}
+union = set.union(set2)
+intersection = set.intersection(set2)
+difference = set.difference(set2)
+sd = set.symmetric_difference(set2)
+print(f"Union of set : {union},intersection of set : {intersection}, difference : {difference}, symmetric difference : {sd}")
+minimum = min(set2)
+maximum = max(set2)
+print(f"The minimum value is {minimum} and maximum value is {maximum}.")
+length = len(set)
+print(f"length of the set is {length}")

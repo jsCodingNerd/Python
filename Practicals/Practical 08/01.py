@@ -4,4 +4,4 @@ a = {1,2,3,4}
 a.add(20)
 print(a)
 a.remove(3)
-print(a)
+print("Set after adding 20 and removing 3:", a)

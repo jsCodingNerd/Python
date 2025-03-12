@@ -1,4 +1,4 @@
-#Write a program to take marks of 5 subject and print grades.
+ #Write a program to take marks of 5 subject and print grades.
 def marks(a,b,c,d,e):
     return ((a+b+c+d+e)/5)
 percentage = marks(10,40,50,54,44)

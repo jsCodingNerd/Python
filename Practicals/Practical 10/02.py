@@ -1,3 +1,8 @@
-import random
-random_float = random.uniform(5,50)
-print(f"The randomly generated number is {random_float}")
+import math
+import time
+
+seed = time.time()
+
+random_float = 5+(seed*1000)%10
+print(random_float)
+print("random float between 5 and 50 is ",random_float)

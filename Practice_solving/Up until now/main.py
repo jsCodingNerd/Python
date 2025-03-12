@@ -1,0 +1,2 @@
+import program_name
+program_name.getProgramName()
