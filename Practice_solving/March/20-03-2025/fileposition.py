@@ -1,0 +1,6 @@
+f1 = open("abc.txt", "r+", encoding="utf-8")
+print("The current position of file cursor : ",f1.tell())
+print(f1.read(5))
+print("The current position of file cursor : ",f1.tell())
+f1.seek(0)
+print(f1.read())

@@ -1,0 +1,1 @@
+This allows me to write multiple lines at onece.This is the second lineThis is the third one and this is fourth and final one.Goodbye.

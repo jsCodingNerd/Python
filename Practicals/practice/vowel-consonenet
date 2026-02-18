@@ -1,0 +1,6 @@
+#Write a program to find whether given character is a vowel or a consonent from using membership operators.
+ch = input("Enter a character : ")
+if ch  in 'aeiou':
+    print(f"{ch} is a vowel.")
+else:
+    print(f"{ch} is a consonent.")
