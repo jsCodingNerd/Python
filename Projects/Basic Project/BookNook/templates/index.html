@@ -73,7 +73,7 @@
     <!-- Book Image -->
     <a href="#" class="book-cover-link block">
       <img 
-      src="{{ book[4] if book[4] else 'https://via.placeholder.com/300x200?text=No+Cover' }}"
+      src="{{ book[4] }}"
       onerror="this.src='https://via.placeholder.com/300x200?text=No+Cover'"
       class="book-image" w-full cursor-pointer hover:scale-105 active:scale-95 border-2 border-black h-72 object-contain bg-gray-100"/>
     </a>
@@ -173,15 +173,20 @@ function openModal(id) {
 function openBook(id) {
     const overlay = document.getElementById("overlay");
     overlay.classList.remove("hidden");  
-    fetch(`/book/${id}`)
-        .then(res => res.json())
-        .then(data => {
-            console.log(data);
-        })
-        .catch(err => console.error(err))
-        .finally(() => {
-            overlay.classList.add("hidden");
-        });
+    fetch(`/book/${bookId}`)
+    .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);  // Check status
+        return res.json();
+    })
+    .then(data => {
+        if (!data.title || !data.author) throw new Error("Incomplete data");
+        // ... populate modal
+    })
+    .catch(err => {
+        console.error("Error fetching book:", err);
+        alert("Failed to load book details");  // User feedback
+        isLoading = false;  // Reset flag on error
+    });
 }
 
 function toggleTheme() {
@@ -200,8 +205,6 @@ function showBookModal(book) {
 
     document.getElementById("bookModal").showModal();
 }
-
-
 
 function showLoader() {
     document.getElementById("loader").style.display = "block";
@@ -240,9 +243,14 @@ document.addEventListener("click", function (e) {
     }, 150);
     
     fetch(`/book/${bookId}`)
-        .then(res => res.json())
+        .then(res => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}: Failed to fetch book`);
+            return res.json();
+        })
         .then(data => {
             console.log("Data received:", data);
+
+            if (!data.title || !data.author) throw new Error("Incomplete book data");
 
             document.getElementById("modalTitle").innerText = data.title || "Untitled";
             document.getElementById("modalAuthor").innerText = data.author ? `by ${data.author}` : "";
@@ -255,7 +263,10 @@ document.addEventListener("click", function (e) {
             modal.classList.remove("hidden");
             modal.classList.add("flex");
         })
-        .catch(err => console.error(err))
+        .catch(err => {
+            console.error("Error fetching book details:", err);
+            alert("Failed to load book details. Please try again.");
+        })
         .finally(() => {
             isLoading = false;
         });
