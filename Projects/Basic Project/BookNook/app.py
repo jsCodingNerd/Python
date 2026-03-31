@@ -2,7 +2,34 @@ from flask import Flask, render_template, request, redirect
 import sqlite3
 import google.generativeai as genai 
 import os
+from werkzeug.utils import secure_filename
+import requests
 
+app = Flask(__name__)
+ai_cache = {}
+
+UPLOAD_FOLDER = 'static/uploads'
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+
+#gets cover for books
+def get_book_cover(title, author):
+    try:
+        url = f"https://openlibrary.org/search.json?title={title}&author={author}&limit=5"
+        response = requests.get(url)
+        data = response.json()
+
+        for book in data.get("docs", []):
+            cover_id = book.get("cover_i")
+
+            if cover_id:
+                return f"https://covers.openlibrary.org/b/id/{cover_id}-L.jpg"
+
+    except Exception as e:
+        print("Error fetching cover:", e)
+
+    return None
+
+#API key
 genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
 model = genai.GenerativeModel("gemini-2.5-flash")
 def get_recommendations(book_name):
@@ -11,7 +38,7 @@ def get_recommendations(book_name):
     response = model.generate_content(prompt)
     return response.text
 
-app = Flask(__name__)
+#HomePage structure
 @app.route('/')
 def home():
     search = request.args.get('search', '')
@@ -31,16 +58,27 @@ def home():
     conn.close()
     return render_template('index.html', books=books, search=search, status=status)
 
-#Adding books to it.
+#Adding book
 @app.route('/add',methods=['POST'])
 def add_book():
     title = request.form['title']
     author = request.form['author']
+    file = request.files.get('image')
+
+    image_path = None
+
+    if file and file.filename != '':
+        filename = secure_filename(file.filename)
+        filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+        file.save(filepath)
+        image_path = filepath  # store this in DB
+    else:
+        image_path = get_book_cover(title,author)
     print("Received : ", title, author)
     conn = sqlite3.connect('database.db')
     conn.execute(
-        'INSERT INTO books(title, author, status) VALUES (?,?,?)',
-        (title, author, 'unread')
+        'INSERT INTO books(title, author, status, image) VALUES (?,?,?,?)',
+        (title, author, 'unread', image_path)
     )
     conn.commit()
     print("Inserted successfully!")
@@ -59,6 +97,7 @@ def delete_book(id):
     conn.close()
     return redirect('/')
 
+#Toggle book status(read/unread)
 @app.route('/toggle/<int:id>')
 def toggle_status(id):
 
@@ -70,6 +109,7 @@ def toggle_status(id):
     conn.close()
     return redirect('/')
 
+#get book recommendation
 @app.route("/recommend", methods=["POST"])
 def recommend():
     book = request.form["book"]
@@ -94,6 +134,78 @@ def recommend():
     except Exception as e:
         return f"ERROR: {e}"
     
+@app.route('/book/<int:id>')
+def get_book(id):
+    print(f"[REQUEST] Book API called with id: {id}")
+    conn = sqlite3.connect('database.db')
+    book = conn.execute('SELECT * FROM books WHERE id = ?', (id,)).fetchone()
+    conn.close()
+
+    if not book :
+        print("[ERROR] Book not found")
+        return {"error": "Book not found"}, 404
+
+    title = book[1]
+    author = book[2]
+
+    key = f"{title.strip().lower()}_{author.strip().lower()}" 
+
+    if key in ai_cache:
+        print("[CACHE] Serving from cache")
+        return ai_cache[key]
+        
+
+    try:
+        prompt = f"""
+        Give structured details about '{title}' by {author}.
+
+        Return JSON ONLY like this:
+        {{
+          "description": "...",
+          "characters": "...",
+          "genre": "..."
+        }}
+        """
+
+        response = model.generate_content(prompt)
+        print("[AI] Response received")
+
+        import json
+
+        try:
+            raw = response.text.strip()
+            print("[AI RAW]:", raw)   
+
+            ai_data = json.loads(raw)
+
+        except Exception as e:
+            print("Gemini parse error:", e)
+
+            ai_data = {
+                "description": "Could not parse AI response",
+                "characters": "-",
+                "genre": "-"
+            }
+
+    except Exception as e:
+        print("Gemini error:", e)
+
+        ai_data = {
+            "description": "Error",
+            "characters": "Error",
+            "genre": "Error"
+        }
+
+    result = {
+        "title": title,
+        "author": author,
+        "image": book[4],
+        "details": ai_data
+    }
+
+    ai_cache[key] = result
+    print("[DONE] Sending response to frontend\n")
+    return result
 
 if __name__=='__main__':
     app.run(host="0.0.0.0", port=5000)
